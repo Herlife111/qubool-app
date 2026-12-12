@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Qubool — Modern Halal Dating & Nikah</title>
+  <meta name="theme-color" content="#e11d48" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/833/833472.png" />
+
+  <!-- Tailwind CSS, FontAwesome, Supabase & Razorpay SDK -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f3f4f6; }
+    .blur-photo { filter: blur(15px); transition: filter 0.35s ease; }
+    .unblur-photo { filter: blur(0px); }
+    .card-shadow { box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.18); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-amber-50 p-0 sm:p-4">
+
+  <script>
+    // ==========================================
+    // CONFIGURATION (Supabase + Razorpay Test Key Connected)
+    // ==========================================
+    const SUPABASE_URL = "https://sbgjipmncdcwfaselitf.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_Wf4KDR0kMFtrbg73F0WVxA_-lsT9fcj";
+    const RAZORPAY_KEY_ID = "rzp_test_UB5JbLLpIvlLn2";
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  </script>
+
+  <!-- APP SHELL -->
+  <div class="w-full sm:w-[410px] h-screen sm:h-[830px] bg-white sm:rounded-[38px] shadow-2xl overflow-hidden flex flex-col relative border border-gray-200">
+
+    <!-- PWA INSTALL BANNER (Chrome Add to Home Screen) -->
+    <div id="pwaInstallBanner" class="hidden bg-gray-900 text-white px-4 py-2.5 flex items-center justify-between text-xs z-40">
+      <div class="flex items-center gap-2">
+        <span class="w-6 h-6 rounded-lg bg-rose-600 flex items-center justify-center font-extrabold">Q</span>
+        <span>Install <b>Qubool App</b> on Home Screen</span>
+      </div>
+      <button onclick="installPWA()" class="px-3 py-1 rounded-full bg-rose-600 font-bold text-white hover:bg-rose-500">
+        Install
+      </button>
+    </div>
+
+    <!-- ==========================================
+         SCREEN 1: AUTH (LOGIN / SIGNUP / FORGOT PASSWORD)
+    =========================================== -->
+    <div id="authScreen" class="flex-1 flex flex-col justify-between p-6 bg-white overflow-y-auto">
+      <div class="pt-6 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-rose-600 to-pink-500 flex items-center justify-center text-white font-extrabold text-3xl shadow-lg">
+          Q
+        </div>
+        <h1 class="mt-4 text-2xl font-extrabold text-gray-900">Qubool</h1>
+        <p class="text-xs font-semibold text-rose-600 uppercase tracking-wider mt-1">Halal • Serious • No Face Scan</p>
+        <p class="text-xs text-gray-500 mt-2">India's private Muslim dating & nikah community</p>
+      </div>
+
+      <div class="my-6">
+        <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-2xl mb-5">
+          <button onclick="switchAuthMode('login')" id="tabLoginBtn" class="py-2 rounded-xl bg-white text-gray-900 font-bold text-xs shadow-xs">Login</button>
+          <button onclick="switchAuthMode('signup')" id="tabSignupBtn" class="py-2 rounded-xl text-gray-500 font-bold text-xs">Create Account</button>
+        </div>
+
+        <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+          <div>
+            <label class="text-xs font-bold text-gray-700">Gmail / Email Address</label>
+            <input id="authEmail" type="email" required placeholder="you@gmail.com" class="mt-1 w-full px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+
+          <div id="passwordFieldGroup">
+            <div class="flex justify-between items-center">
+              <label class="text-xs font-bold text-gray-700">Password</label>
+              <button type="button" onclick="switchAuthMode('forgot')" id="forgotLinkBtn" class="text-[11px] font-bold text-rose-600 hover:underline">Forgot Password?</button>
+            </div>
+            <input id="authPassword" type="password" placeholder="Min 6 characters" class="mt-1 w-full px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+
+          <button type="submit" id="authSubmitBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-500 text-white font-extrabold text-sm shadow-lg hover:opacity-95 transition">
+            Login with Email
+          </button>
+
+          <button type="button" id="backToLoginBtn" onclick="switchAuthMode('login')" class="hidden w-full py-2 text-xs font-bold text-gray-500">
+            ← Back to Login
+          </button>
+        </form>
+      </div>
+
+      <p class="text-[11px] text-center text-gray-400">
+        By continuing, you agree to Qubool's Halal Community Guidelines & Privacy Policy.
+      </p>
+    </div>
+
+    <!-- ==========================================
+         SCREEN 2: ONBOARDING / PROFILE SETUP (NO FACE SCAN)
+    =========================================== -->
+    <div id="onboardingScreen" class="hidden flex-1 flex flex-col p-6 bg-white overflow-y-auto">
+      <div class="mb-4">
+        <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+          <i class="fa-solid fa-bolt"></i> Instant Setup • No Face Verification
+        </span>
+        <h2 class="text-xl font-extrabold text-gray-900 mt-2">Complete Your Nikah Profile</h2>
+        <p class="text-xs text-gray-500">Your photo stays blurred until you match or approve.</p>
+      </div>
+
+      <form onsubmit="saveUserProfile(event)" class="space-y-3.5 flex-1">
+        <div class="flex items-center gap-4 p-3 rounded-2xl bg-gray-50 border border-dashed border-gray-300">
+          <img id="previewAvatar" src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="w-16 h-16 rounded-full object-cover border border-gray-200" />
+          <div class="flex-1">
+            <label class="block text-xs font-bold text-gray-800 mb-1">Upload Profile Photo</label>
+            <input type="file" id="avatarInput" accept="image/*" onchange="previewSelectedImage(event)" class="text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-gray-700">Full Name</label>
+            <input id="profName" type="text" required placeholder="Your Name" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-gray-700">Age</label>
+            <input id="profAge" type="number" min="18" max="60" required placeholder="24" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-gray-700">I am a</label>
+            <select id="profGender" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm">
+              <option value="Male">Brother (Male)</option>
+              <option value="Female">Sister (Female)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-gray-700">City</label>
+            <input id="profCity" type="text" required value="Bengaluru" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-gray-700">Sect / Maslak</label>
+            <select id="profSect" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm">
+              <option value="Sunni • Hanafi">Sunni • Hanafi</option>
+              <option value="Sunni • Shafi'i">Sunni • Shafi'i</option>
+              <option value="Shia">Shia</option>
+              <option value="Just Muslim">Just Muslim</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-gray-700">Nikah Timeline</label>
+            <select id="profTimeline" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm">
+              <option value="Nikah in 6-12 Months">6–12 Months</option>
+              <option value="Nikah within 1 Year">Within 1 Year</option>
+              <option value="Nikah in 1-2 Years">1–2 Years</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-gray-700">About Me & Partner Expectations</label>
+          <textarea id="profBio" rows="2" required placeholder="Alhamdulillah working in Bengaluru, looking for a kind family-oriented partner..." class="mt-1 w-full px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-200 text-sm"></textarea>
+        </div>
+
+        <button type="submit" id="saveProfileBtn" class="w-full py-3.5 rounded-2xl bg-rose-600 text-white font-extrabold text-sm shadow-lg hover:bg-rose-700 transition">
+          Save & Enter Qubool →
+        </button>
+      </form>
+    </div>
+
+    <!-- ==========================================
+         SCREEN 3: MAIN APP INTERFACE
+    =========================================== -->
+    <div id="mainAppScreen" class="hidden flex-1 flex flex-col overflow-hidden">
+
+      <header class="px-5 pt-4 pb-3 flex items-center justify-between bg-white border-b border-gray-100 z-10">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-600 to-pink-500 flex items-center justify-center text-white font-extrabold text-lg">
+            Q
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight text-gray-900 leading-none">Qubool</h1>
+            <span id="freeCounterText" class="text-[10px] font-bold text-rose-600">3 Free Actions Left</span>
+          </div>
+        </div>
+
+        <button onclick="openRazorpayModal()" class="px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center gap-1.5 hover:bg-amber-200 transition">
+          <i class="fa-solid fa-crown text-amber-500"></i>
+          <span id="goldBadgeText">₹9 Trial</span>
+        </button>
+      </header>
+
+      <main class="flex-1 overflow-y-auto no-scrollbar relative bg-gray-50">
+
+        <!-- TAB 1: DISCOVER -->
+        <section id="tab-discover" class="h-full flex flex-col p-4">
+          <div class="flex-1 relative rounded-3xl overflow-hidden bg-gray-900 card-shadow flex flex-col justify-end">
+            <img id="cardImage" src="" alt="Profile" class="absolute inset-0 w-full h-full object-cover blur-photo" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
+
+            <div class="absolute top-4 left-4 right-4 flex justify-between items-start z-10">
+              <div class="flex flex-col gap-1.5">
+                <span id="cardMarriage" class="px-3 py-1 rounded-full bg-rose-600/90 text-white text-xs font-semibold">Nikah in 6-12 Months</span>
+                <span id="cardSect" class="px-3 py-1 rounded-full bg-black/50 text-white text-xs font-medium w-fit">Sunni • Hanafi</span>
+              </div>
+
+              <button onclick="togglePhotoBlur()" class="px-3 py-1.5 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i class="fa-solid fa-eye-slash" id="blurIcon"></i>
+                <span id="blurText">Blurred</span>
+              </button>
+            </div>
+
+            <div class="relative z-10 p-5 text-white">
+              <h2 class="text-2xl font-extrabold flex items-center gap-2">
+                <span id="cardName">Ayesha, 24</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              </h2>
+              <p id="cardRole" class="text-sm text-gray-200 font-medium mt-0.5">Bengaluru</p>
+
+              <div class="mt-3 p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15">
+                <p class="text-[11px] uppercase tracking-wider text-rose-300 font-bold">Bio & Nikah Intent</p>
+                <p class="text-xs text-gray-100 mt-0.5 line-clamp-2" id="cardBio">Looking for a kind, family-oriented partner.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 pb-1 flex items-center justify-center gap-5">
+            <button onclick="handleSwipeAction('pass')" class="w-14 h-14 rounded-full bg-white border border-gray-200 text-gray-500 shadow-md flex items-center justify-center text-xl hover:scale-105 transition">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <button onclick="handleSwipeAction('salaam')" class="px-5 h-14 rounded-full bg-amber-500 text-white shadow-md flex items-center justify-center gap-2 font-bold text-sm hover:scale-105 transition">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>Salaam</span>
+            </button>
+
+            <button onclick="handleSwipeAction('like')" class="w-14 h-14 rounded-full bg-gradient-to-tr from-rose-600 to-pink-500 text-white shadow-lg flex items-center justify-center text-xl hover:scale-105 transition">
+              <i class="fa-solid fa-heart"></i>
+            </button>
+          </div>
+        </section>
+
+        <!-- TAB 2: LIKES -->
+        <section id="tab-likes" class="hidden p-4">
+          <h2 class="text-lg font-extrabold text-gray-900 mb-3">People Who Liked You</h2>
+          <div id="likesGrid" class="grid grid-cols-2 gap-3"></div>
+
+          <div id="unlockLikesBanner" class="mt-5 p-4 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 text-white shadow-lg">
+            <h3 class="font-bold text-sm">Unlock All Profiles & Unlimited Likes</h3>
+            <p class="text-xs text-white/90 mt-0.5">Start with ₹9 Trial (then ₹7/week AutoPay) or choose Monthly AutoPay.</p>
+            <button onclick="openRazorpayModal()" class="mt-3 w-full py-2.5 rounded-xl bg-white text-rose-600 font-extrabold text-xs shadow">
+              Start ₹9 Gold Trial →
+            </button>
+          </div>
+        </section>
+
+        <!-- TAB 3: CHATS & WALI MODE -->
+        <section id="tab-chats" class="hidden h-full flex flex-col">
+          <div id="chatListView" class="flex-1 p-4 space-y-2.5 overflow-y-auto">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Your Matches</h3>
+            <div id="chatThreadsContainer" class="space-y-2"></div>
+          </div>
+
+          <div id="activeChatWindow" class="hidden flex-1 flex flex-col bg-white">
+            <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+              <div class="flex items-center gap-2.5">
+                <button onclick="closeChatWindow()" class="text-gray-600"><i class="fa-solid fa-arrow-left"></i></button>
+                <img id="chatPartnerImg" src="" class="w-9 h-9 rounded-full object-cover" />
+                <div>
+                  <h4 id="chatPartnerName" class="text-sm font-bold text-gray-900">Match</h4>
+                  <p id="waliStatusText" class="text-[11px] text-emerald-600 font-semibold">Direct Halal Chat</p>
+                </div>
+              </div>
+              <button onclick="toggleWaliMode()" id="waliBtn" class="px-2.5 py-1 rounded-lg border border-emerald-600 text-emerald-700 text-[11px] font-bold">
+                + Add Wali
+              </button>
+            </div>
+
+            <div id="chatMessagesBox" class="flex-1 p-4 overflow-y-auto space-y-2.5 bg-gray-50/60"></div>
+
+            <form onsubmit="sendChatMessage(event)" class="p-3 border-t border-gray-100 flex gap-2 bg-white">
+              <input id="chatInput" type="text" placeholder="Assalamu Alaikum..." class="flex-1 px-3.5 py-2 rounded-full bg-gray-100 text-sm focus:outline-none" />
+              <button type="submit" class="w-10 h-10 rounded-full bg-rose-600 text-white flex items-center justify-center">
+                <i class="fa-solid fa-paper-plane text-xs"></i>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- TAB 4: MY PROFILE -->
+        <section id="tab-profile" class="hidden p-4 space-y-4">
+          <div class="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm text-center">
+            <img id="myProfileImg" src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="w-20 h-20 mx-auto rounded-full object-cover border-2 border-rose-500" />
+            <h2 id="myProfileName" class="mt-3 text-lg font-extrabold text-gray-900">Member</h2>
+            <p id="myProfileMeta" class="text-xs text-gray-500">Bengaluru</p>
+            <span id="myPlanBadge" class="mt-2 inline-block px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-bold">
+              Free Plan (3 Actions Limit)
+            </span>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-gray-100 shadow-sm divide-y divide-gray-100">
+            <div class="p-4 flex items-center justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-gray-900">Qubool Gold AutoPay</h4>
+                <p class="text-xs text-gray-500">₹9 Trial (₹7/wk) • ₹49/mo • ₹129/3m • ₹229/6m</p>
+              </div>
+              <button onclick="openRazorpayModal()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold">Plans</button>
+            </div>
+
+            <div class="p-4 flex items-center justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-gray-900">Install App on Home Screen</h4>
+                <p class="text-xs text-gray-500">Chrome Menu (⋮) → Add to Home screen</p>
+              </div>
+              <button onclick="installPWA()" class="px-3 py-1.5 rounded-xl bg-gray-900 text-white text-xs font-bold">Install</button>
+            </div>
+
+            <div class="p-4">
+              <button onclick="logoutUser()" class="w-full py-2.5 rounded-xl bg-red-50 text-red-600 font-bold text-xs">
+                Logout Account
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <nav class="bg-white border-t border-gray-100 px-6 py-2.5 flex items-center justify-between z-10">
+        <button onclick="switchTab('discover')" id="nav-discover" class="flex flex-col items-center gap-1 text-rose-600">
+          <i class="fa-solid fa-fire text-lg"></i><span class="text-[10px] font-bold">Discover</span>
+        </button>
+        <button onclick="switchTab('likes')" id="nav-likes" class="flex flex-col items-center gap-1 text-gray-400">
+          <i class="fa-solid fa-heart text-lg"></i><span class="text-[10px] font-bold">Likes</span>
+        </button>
+        <button onclick="switchTab('chats')" id="nav-chats" class="flex flex-col items-center gap-1 text-gray-400">
+          <i class="fa-solid fa-comments text-lg"></i><span class="text-[10px] font-bold">Chats</span>
+        </button>
+        <but
